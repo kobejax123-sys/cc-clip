@@ -38,7 +38,7 @@ func configureSSHProfiles(install bool) {
 		}
 		found = true
 		cmd := exec.Command(shell, "-NoProfile", "-Command",
-			"[Console]::OutputEncoding = [Text.Encoding]::UTF8; $PROFILE; Get-ExecutionPolicy")
+			"[Console]::OutputEncoding = [Text.Encoding]::UTF8; $PROFILE; try { Get-ExecutionPolicy -ErrorAction Stop } catch { 'Unknown' }")
 		out, err := cmd.Output()
 		if err != nil {
 			log.Fatalf("cannot find the %s profile: %v", shell, err)
@@ -60,7 +60,79 @@ func configureSSHProfiles(install bool) {
 	if !found {
 		log.Fatal("PowerShell not found")
 	}
+	if install {
+		printSSHSetupHints()
+	}
 	fmt.Println("Open a new PowerShell window for this to take effect.")
+}
+
+// printSSHSetupHints tells a first-time user what else is needed before
+// "ssh <host>" will work with cc-clip. --install only edits PowerShell profiles;
+// it does not check or test SSH access.
+func printSSHSetupHints() {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return
+	}
+	sshDir := filepath.Join(home, ".ssh")
+	if !hasSSHKey(sshDir) {
+		fmt.Printf("\nwarning: no SSH key found in %s (e.g. id_ed25519 / id_rsa).\n"+
+			"cc-clip uploads images without a password prompt, so key login is required.\n"+
+			"Create one with:  ssh-keygen -t ed25519\n"+
+			"Then add ~/.ssh/id_ed25519.pub to the remote ~/.ssh/authorized_keys.\n", sshDir)
+	}
+	if !hasSSHHost(sshDir) {
+		fmt.Printf("\nwarning: no Host entries found in %s.\n"+
+			"Add your server, for example:\n"+
+			"  Host myserver\n"+
+			"      HostName 10.0.0.1\n"+
+			"      User your-username\n", filepath.Join(sshDir, "config"))
+	}
+	fmt.Println("\nNext steps:")
+	fmt.Println("  1. Make sure `ssh <host>` logs in without asking for a password.")
+	fmt.Println("  2. Open a new PowerShell window and run: ssh <host>")
+	fmt.Println("  3. In the remote session, press Alt+V to paste a clipboard image.")
+	fmt.Println("  Check the setup with: cc-clip doctor --host <host>")
+}
+
+// hasSSHKey reports whether ~/.ssh contains a private key file (id_*) or the
+// config points at one via IdentityFile.
+func hasSSHKey(sshDir string) bool {
+	entries, err := os.ReadDir(sshDir)
+	if err == nil {
+		for _, e := range entries {
+			name := e.Name()
+			if !e.IsDir() && strings.HasPrefix(name, "id_") && !strings.HasSuffix(name, ".pub") {
+				return true
+			}
+		}
+	}
+	config, err := os.ReadFile(filepath.Join(sshDir, "config"))
+	if err != nil {
+		return false
+	}
+	for _, line := range strings.Split(string(config), "\n") {
+		fields := strings.Fields(strings.TrimSpace(line))
+		if len(fields) >= 2 && strings.EqualFold(fields[0], "identityfile") {
+			return true
+		}
+	}
+	return false
+}
+
+// hasSSHHost reports whether ~/.ssh/config defines any Host entry.
+func hasSSHHost(sshDir string) bool {
+	config, err := os.ReadFile(filepath.Join(sshDir, "config"))
+	if err != nil {
+		return false
+	}
+	for _, line := range strings.Split(string(config), "\n") {
+		fields := strings.Fields(strings.TrimSpace(line))
+		if len(fields) >= 2 && strings.EqualFold(fields[0], "host") {
+			return true
+		}
+	}
+	return false
 }
 
 func editSSHProfile(path string, install bool) error {

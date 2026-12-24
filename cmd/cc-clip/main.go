@@ -114,9 +114,19 @@ Remote:
     --no-restore     Do not restore the original image clipboard after --paste
   ssh [ssh options] <host>
                      Windows: run ssh; Alt+V uploads the clipboard image to
-                     <host> and pastes its remote path into the session
-    --install        Make plain "ssh" in PowerShell run cc-clip ssh
+                     <host> and pastes its remote path into the session.
+                     Requires key login (no password prompt) and a host alias
+                     in ~/.ssh/config. Nothing needs to be installed remotely.
+    --install        Make plain "ssh" in PowerShell run cc-clip ssh (one-time;
+                     edits PowerShell profiles only, does not test SSH)
     --uninstall      Undo --install
+
+Windows quick start:
+  1. Configure ~/.ssh/config (Host alias) and key login, so that
+     "ssh <host>" connects without asking for a password.
+  2. cc-clip ssh <host>             start a session, then press Alt+V remotely.
+  3. cc-clip ssh --install          optional: make plain "ssh <host>" use cc-clip.
+  4. cc-clip doctor --host <host>   check the setup end-to-end.
 
 One-command setup:
   setup <host>       Full setup: deps, SSH config, daemon, deploy
