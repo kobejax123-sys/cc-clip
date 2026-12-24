@@ -115,6 +115,8 @@ Remote:
   ssh [ssh options] <host>
                      Windows: run ssh; Alt+V uploads the clipboard image to
                      <host> and pastes its remote path into the session
+    --install        Make plain "ssh" in PowerShell run cc-clip ssh
+    --uninstall      Undo --install
 
 One-command setup:
   setup <host>       Full setup: deps, SSH config, daemon, deploy

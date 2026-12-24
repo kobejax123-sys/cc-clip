@@ -86,7 +86,17 @@ cc-clip --version
 cc-clip ssh myserver
 ```
 
-It takes the same options as `ssh`. Then:
+It takes the same options as `ssh`. To keep typing `ssh myserver` instead, run
+this once and open a new PowerShell window:
+
+```powershell
+cc-clip ssh --install
+```
+
+It adds an `ssh` function to your PowerShell profiles. Other programs, and
+`ssh.exe`, still run the original. `cc-clip ssh --uninstall` removes it.
+
+Then:
 
 1. Copy or screenshot an image on Windows
 2. Press `Alt+V` in the remote Claude Code or Codex session

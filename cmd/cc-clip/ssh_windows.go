@@ -19,8 +19,6 @@ import (
 	"github.com/shunmei/cc-clip/internal/win32"
 )
 
-const sshUsage = "usage: cc-clip ssh [ssh options] <host>"
-
 const (
 	enableProcessedOutput           = 0x0001
 	enableVirtualTerminalProcessing = 0x0004
@@ -33,10 +31,11 @@ const (
 // and pastes the remote path into the session.
 func cmdSSH() {
 	args := os.Args[2:]
-	host, uploadArgs := parseSSHArgs(args)
-	if host == "" {
-		log.Fatal(sshUsage)
+	if len(args) == 1 && (args[0] == "--install" || args[0] == "--uninstall") {
+		configureSSHProfiles(args[0] == "--install")
+		return
 	}
+	host, uploadArgs, interactive := parseSSHArgs(args)
 	ssh, err := exec.LookPath("ssh")
 	if err != nil {
 		log.Fatalf("cannot find ssh: %v", err)
@@ -45,7 +44,7 @@ func cmdSSH() {
 
 	stdin, stdout := syscall.Handle(os.Stdin.Fd()), syscall.Handle(os.Stdout.Fd())
 	var inMode, outMode uint32
-	if syscall.GetConsoleMode(stdin, &inMode) != nil || syscall.GetConsoleMode(stdout, &outMode) != nil {
+	if !interactive || syscall.GetConsoleMode(stdin, &inMode) != nil || syscall.GetConsoleMode(stdout, &outMode) != nil {
 		os.Exit(runPlainSSH(argv))
 	}
 
@@ -234,27 +233,39 @@ func findAltV(data []byte) (start, stop int, ok bool) {
 }
 
 // parseSSHArgs finds the destination in ssh's arguments, and the options the
-// upload needs to reach the same host.
-func parseSSHArgs(args []string) (host string, uploadArgs []string) {
+// upload needs to reach the same host. interactive reports whether ssh will
+// open a terminal session there, rather than run a command or only print something.
+func parseSSHArgs(args []string) (host string, uploadArgs []string, interactive bool) {
 	const withValue = "BDEFIJLOPQRSWbceilmopw"
 	const forUpload = "FJilop"
+	const noSession = "GNOQTVWfs"
+	forceTTY, session, command := false, true, false
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
 		if arg == "--" {
-			if host == "" && i+1 < len(args) {
-				host = args[i+1]
+			rest := args[i+1:]
+			if host == "" && len(rest) > 0 {
+				host, rest = rest[0], rest[1:]
 			}
-			return host, uploadArgs
+			command = len(rest) > 0
+			break
 		}
 		if !strings.HasPrefix(arg, "-") || arg == "-" {
 			// ssh also accepts options after the host; the next plain word is the remote command.
 			if host != "" {
-				return host, uploadArgs
+				command = true
+				break
 			}
 			host = arg
 			continue
 		}
 		for j := 1; j < len(arg); j++ {
+			if arg[j] == 't' {
+				forceTTY = true
+			}
+			if strings.ContainsRune(noSession, rune(arg[j])) {
+				session = false
+			}
 			if !strings.ContainsRune(withValue, rune(arg[j])) {
 				continue
 			}
@@ -262,7 +273,7 @@ func parseSSHArgs(args []string) (host string, uploadArgs []string) {
 			if value == "" {
 				i++
 				if i == len(args) {
-					return "", nil
+					return "", nil, false
 				}
 				value = args[i]
 			}
@@ -272,5 +283,5 @@ func parseSSHArgs(args []string) (host string, uploadArgs []string) {
 			break
 		}
 	}
-	return host, uploadArgs
+	return host, uploadArgs, host != "" && session && (!command || forceTTY)
 }

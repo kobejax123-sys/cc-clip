@@ -42,6 +42,7 @@ Complete cc-clip command reference. For the 10 most common commands, see the [Co
 | Command | Description |
 |---------|-------------|
 | `cc-clip ssh [ssh options] <host>` | Windows: run ssh; `Alt+V` uploads the clipboard image and pastes its remote path into the session |
+| `cc-clip ssh --install` / `--uninstall` | Windows: make plain `ssh` in PowerShell run `cc-clip ssh`, or undo it |
 | `cc-clip send <host> [<file>]` | Upload clipboard image, or a saved image file, to a remote file |
 | `cc-clip send <host> [<file>] --paste` | Windows: paste the uploaded remote path into the active window |
 | `cc-clip hotkey` | Windows: remove the auto-start left by the former global hotkey |

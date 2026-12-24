@@ -58,6 +58,14 @@ cc-clip hotkey --disable-autostart
 cc-clip ssh <HOST>
 ```
 
+想继续敲 `ssh <HOST>`，执行一次下面的命令，再新开 PowerShell 窗口：
+
+```bat
+cc-clip ssh --install
+```
+
+它在 PowerShell 5.1 和 7 的配置文件里加一个 `ssh` 函数，`git`、`scp` 等程序和 `ssh.exe` 不受影响；`cc-clip ssh --uninstall` 可撤销。
+
 `ssh` 的参数照常可用。连上之后截图或复制图片，在 Claude Code / Codex 里按 `Alt+V`。
 
 - 上传期间输入的内容会排在图片路径之后。
