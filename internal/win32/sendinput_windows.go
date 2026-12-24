@@ -78,9 +78,7 @@ func keyDown(vk uintptr) bool {
 // cold start sat inside the window between the focus guard's check and the
 // keystroke actually landing.
 func SendCtrlShiftV() error {
-	// The caller usually arrives here straight from a modifier-bearing global
-	// hotkey (alt+shift+v by default), and the user may still be holding those
-	// keys. A physically-held ALT or WIN merges into the synthetic chord and
+	// The user may still be holding modifier keys. A physically-held ALT or WIN merges into the synthetic chord and
 	// turns Ctrl+Shift+V into Ctrl+Alt+Shift+V or a Win chord, which the
 	// terminal does not treat as paste. Release the ones that would corrupt
 	// the chord; SHIFT and CTRL are part of what we are sending anyway.

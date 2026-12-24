@@ -133,7 +133,7 @@ asdf のインストールも見つかります）、バージョンとハッシ
 | ローカルマシン | リモート | サポートレベル | 推奨経路 |
 |---|---|---|---|
 | macOS 13+ | Linux | 安定版 | `cc-clip setup HOST` |
-| Windows 10/11 | Linux | 実験的 | [`send` / `hotkey` クイックスタート](docs/windows-quickstart.md) |
+| Windows 10/11 | Linux | 実験的 | [`ssh` / `send` クイックスタート](docs/windows-quickstart.md) |
 | Linux | Linux | 手動デーモン | `cc-clip serve` を実行し、別の shell で `cc-clip setup HOST` を実行 |
 
 Windows サポートは引き続き実験的です。まずは [Windows クイックスタート](docs/windows-quickstart.md)の

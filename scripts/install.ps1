@@ -102,7 +102,7 @@ function Main {
         try {
             Copy-Item -LiteralPath $binary -Destination $dest -Force
         } catch {
-            throw "Failed to install cc-clip.exe to $dest. Stop any running cc-clip hotkey/tray process and retry. $($_.Exception.Message)"
+            throw "Failed to install cc-clip.exe to $dest. Close any running cc-clip ssh session or hotkey process and retry. $($_.Exception.Message)"
         }
 
         Write-Host ""
@@ -117,8 +117,8 @@ function Main {
 
         Write-Host ""
         Write-Host "Quick start:"
-        Write-Host "  cc-clip hotkey HOST --enable-autostart"
-        Write-Host "  Alt+Shift+V in remote Claude Code"
+        Write-Host "  cc-clip ssh HOST"
+        Write-Host "  Alt+V in remote Claude Code"
     } finally {
         Remove-Item -LiteralPath $tmpDir -Recurse -Force -ErrorAction SilentlyContinue
     }

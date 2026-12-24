@@ -72,7 +72,7 @@ func localProcessCommandImpl(pid int) (string, error) {
 	psCmd := fmt.Sprintf(`(Get-CimInstance Win32_Process -Filter "ProcessId=%d" -ErrorAction SilentlyContinue).CommandLine`, pid)
 	cmd := exec.Command("powershell", "-NoProfile", "-Command", psCmd)
 	// Every other PowerShell child in cc-clip is created with CREATE_NO_WINDOW;
-	// this one was not, so `hotkey --status` and `--stop` flashed a console.
+	// this one was not, so it flashed a console.
 	win32.HideConsoleWindow(cmd)
 	out, err := cmd.CombinedOutput()
 	if err != nil {

@@ -29,7 +29,7 @@ new binary:
 | Where cc-clip runs | What it does | Needs upgrade when |
 |---|---|---|
 | Your local Mac or Linux laptop | Runs the HTTP daemon, hosts the clipboard | Always |
-| Your Windows laptop | Runs the hotkey listener, sends files over SSH | Always |
+| Your Windows laptop | Runs `cc-clip ssh`, sends files over SSH | Always |
 | Each remote host you use with cc-clip | Hosts the xclip/wl-paste shim, Claude Code hook config, and optionally x11-bridge/Xvfb | Whenever the local binary is updated (the remote side and local side share a protocol) |
 
 The remote update is driven from your local machine via
@@ -203,7 +203,8 @@ latest stable release. The PowerShell installer applies to releases that include
 `scripts/install.ps1`; do not use the latest release installer to test
 unreleased direct RemoteForward/shim behavior.
 
-1. Stop any running cc-clip hotkey listener:
+1. Close open `cc-clip ssh` sessions. When upgrading from a version with the
+   global hotkey, also stop its listener with the **old** binary:
 
     ```powershell
     cc-clip hotkey --disable-autostart
@@ -241,13 +242,11 @@ unreleased direct RemoteForward/shim behavior.
 
 4. Restart whichever Windows component you use.
 
-    For the default hotkey/send workflow:
+    For the default workflow, reconnect with `cc-clip ssh`. It replaces the
+    global hotkey (`Alt+Shift+V`):
 
     ```powershell
-    cc-clip hotkey
-    # or, to keep auto-start enabled:
-    cc-clip hotkey myserver --enable-autostart
-    cc-clip hotkey --status          # confirms the new version is registered
+    cc-clip ssh myserver
     ```
 
     For the experimental direct shim workflow, only after installing a source
@@ -268,8 +267,8 @@ unreleased direct RemoteForward/shim behavior.
     cc-clip connect myserver --claude --force
     ```
 
-   If you use only the default hotkey/send workflow (`cc-clip send --paste` /
-   `cc-clip hotkey`) and never installed the remote shim from Windows, there
+   If you use only the default workflow (`cc-clip ssh` /
+   `cc-clip send`) and never installed the remote shim from Windows, there
    is no remote binary to redeploy for that path.
 
 ## Pitfalls to know about

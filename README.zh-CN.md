@@ -131,7 +131,7 @@ Cursor 的通知集成尚未接入。
 | 本地机器 | 远程主机 | 支持级别 | 推荐路径 |
 |---|---|---|---|
 | macOS 13+ | Linux | 稳定 | `cc-clip setup HOST` |
-| Windows 10/11 | Linux | 实验性 | [`send` / `hotkey` 快速开始](docs/windows-quickstart.md) |
+| Windows 10/11 | Linux | 实验性 | [`ssh` / `send` 快速开始](docs/windows-quickstart.md) |
 | Linux | Linux | 手动运行守护进程 | 运行 `cc-clip serve`，然后在另一个 shell 中运行 `cc-clip setup HOST` |
 
 Windows 支持仍处于实验阶段。请先使用 [Windows 快速开始](docs/windows-quickstart.md)

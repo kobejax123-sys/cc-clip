@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -27,7 +28,9 @@ const defaultRemoteUploadDir = "~/.cache/cc-clip/uploads"
 // images often contain screenshots of tokens or private conversations, so they
 // must not accumulate on the remote indefinitely.
 const remoteUploadMaxAgeMinutes = 1440
-const sendUsage = "usage: cc-clip send [<host>] [<file>] [--file PATH] [--remote-dir DIR] [--paste] [--delay-ms N] [--no-restore]"
+const sendUsage = "usage: cc-clip send <host> [<file>] [--file PATH] [--remote-dir DIR] [--paste] [--delay-ms N] [--no-restore]"
+
+var errNoClipboardImage = errors.New("no image in clipboard")
 
 type sendOptions struct {
 	host      string
@@ -44,18 +47,8 @@ func cmdSend() {
 		log.Fatal(err)
 	}
 
-	host := cfg.host
-
-	if host == "" {
-		var ok bool
-		var err error
-		host, ok, err = defaultRemoteHost()
-		if err != nil {
-			log.Fatalf("cannot resolve default host: %v", err)
-		}
-		if !ok || host == "" {
-			log.Fatal(sendUsage)
-		}
+	if cfg.host == "" {
+		log.Fatal(sendUsage)
 	}
 	restoreClipboard := !cfg.noRestore
 	// One-shot command: tear the pooled connection (and its ssh child) down on
@@ -64,7 +57,7 @@ func cmdSend() {
 	// never sees closePooledSSH as unused.
 	defer closePooledSSH()
 
-	result, err := uploadImage(host, cfg.remoteDir, cfg.localFile)
+	result, err := uploadImage(cfg.host, cfg.remoteDir, cfg.localFile)
 	if err != nil {
 		log.Fatalf("send failed: %v", err)
 	}
@@ -234,7 +227,7 @@ func uploadClipboardImage(host, remoteDir string) (*uploadResult, error) {
 		if file := daemon.DroppedImageFile(); file != "" {
 			return uploadLocalFile(host, remoteDir, file)
 		}
-		return nil, fmt.Errorf("no image in clipboard (type: %s); use --file PATH or a positional image path to upload a saved image", info.Type)
+		return nil, fmt.Errorf("%w (type: %s); use --file PATH or a positional image path to upload a saved image", errNoClipboardImage, info.Type)
 	}
 
 	data, err := clip.ImageBytes()
@@ -397,6 +390,9 @@ func writeTempImage(data []byte, ext string) (string, error) {
 	return f.Name(), nil
 }
 
+// sshExtraArgs are ssh options added to every upload connection.
+var sshExtraArgs []string
+
 // sshNoForwardArgs builds the argv for cc-clip's ssh invocations.
 //
 //   - ClearAllForwardings=yes stops a user's global RemoteForward in ssh_config
@@ -407,11 +403,12 @@ func writeTempImage(data []byte, ext string) (string, error) {
 //   - "--" terminates option parsing so a host beginning with "-" can never be
 //     interpreted as a flag.
 func sshNoForwardArgs(host, cmd string) []string {
-	return []string{
+	args := []string{
 		"-o", "ClearAllForwardings=yes",
 		"-o", "LogLevel=ERROR",
-		"--", host, shim.WrapRemoteShell(cmd),
 	}
+	args = append(args, sshExtraArgs...)
+	return append(args, "--", host, shim.WrapRemoteShell(cmd))
 }
 
 // remoteExecNoForward runs an SSH command and returns only its stdout. stderr

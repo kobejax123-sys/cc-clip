@@ -41,6 +41,8 @@ func main() {
 		cmdPaste()
 	case "send":
 		cmdSend()
+	case "ssh":
+		cmdSSH()
 	case "hotkey":
 		cmdHotkey()
 	case "install":
@@ -103,21 +105,16 @@ Remote:
     --host           Also clean up remote: Claude hooks/wrapper + PATH marker
   paste              Fetch clipboard image and output path
     --out-dir        Output directory (env: CC_CLIP_OUT_DIR)
-  send [<host>] [<file>]
+  send <host> [<file>]
                       Upload local clipboard image or file to remote file path
     --file           Upload this image file instead of reading the clipboard
     --remote-dir     Remote directory (default: ~/.cache/cc-clip/uploads)
     --paste          On Windows, paste the remote path into the active window
     --delay-ms       Delay before Ctrl+Shift+V when --paste is used (default: 150)
     --no-restore     Do not restore the original image clipboard after --paste
-  hotkey [<host>]    Windows global remote-paste hotkey listener
-    --remote-dir     Remote directory (default: ~/.cache/cc-clip/uploads)
-    --hotkey         Global hotkey to trigger remote paste (default: alt+shift+v)
-    --delay-ms       Delay before Ctrl+Shift+V after the hotkey (default: 150)
-    --enable-autostart   Start the hotkey automatically at login
-    --disable-autostart  Remove hotkey auto-start at login
-    --stop           Stop the background hotkey process
-    --status         Show hotkey process status
+  ssh [ssh options] <host>
+                     Windows: run ssh; Alt+V uploads the clipboard image to
+                     <host> and pastes its remote path into the session
 
 One-command setup:
   setup <host>       Full setup: deps, SSH config, daemon, deploy

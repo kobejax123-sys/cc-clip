@@ -132,7 +132,7 @@ binaries. The flag cannot be combined with `--local-bin` in the same run.
 | Local machine | Remote | Support level | Recommended path |
 |---|---|---|---|
 | macOS 13+ | Linux | Stable | `cc-clip setup HOST` |
-| Windows 10/11 | Linux | Experimental | [`send` / `hotkey` quick start](docs/windows-quickstart.md) |
+| Windows 10/11 | Linux | Experimental | [`ssh` / `send` quick start](docs/windows-quickstart.md) |
 | Linux | Linux | Manual daemon | Run `cc-clip serve`, then `cc-clip setup HOST` in another shell |
 
 Windows support remains experimental. Start with the explicit upload-and-paste
@@ -265,7 +265,7 @@ Use a simpler option when it fits:
 
 | Guide | What it covers |
 |---|---|
-| [Windows Quick Start](docs/windows-quickstart.md) | Windows upload, paste, and hotkey workflow |
+| [Windows Quick Start](docs/windows-quickstart.md) | Windows `cc-clip ssh` and upload workflow |
 | [Upgrading](docs/upgrading.md) | Breaking changes and version-specific migration |
 | [Commands](docs/commands.md) | Common commands, flags, and environment variables |
 | [Notifications](docs/notifications.md) | Hook and plugin integrations |

@@ -26,17 +26,6 @@ func systemFocusProbe() focusResult {
 	return focusResult{Handle: h, Known: ok}
 }
 
-func defaultRemoteHost() (string, bool, error) {
-	cfg, ok, err := loadHotkeyConfig()
-	if err != nil {
-		return "", false, err
-	}
-	if !ok || cfg.Host == "" {
-		return "", false, nil
-	}
-	return cfg.Host, true, nil
-}
-
 // clipboardRestoreMu serializes the background clipboard-image restore
 // against the next paste's clipboard writes: without it, a rapid second press
 // could have its just-written remote-path text clobbered by the previous

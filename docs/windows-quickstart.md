@@ -5,24 +5,22 @@ machine** with remote Claude Code over SSH.
 
 Release boundary:
 
-- The default hotkey/send workflow is the released Windows workflow.
+- The default workflow is `cc-clip ssh`.
 - The direct RemoteForward/shim workflow is not included in the latest stable
   release. Test it only from a source build of a commit that includes
   this feature, or from a later prerelease/release whose changelog explicitly mentions
   Windows direct clipboard support.
 
-## Default: Hotkey Upload/Paste
-
-The default Windows workflow keeps the older, explicit mechanism:
+## Default: `cc-clip ssh`
 
 ```text
-Windows clipboard -> cc-clip hotkey/send -> SSH upload -> paste remote file path
+Alt+V in the session -> SSH upload of the clipboard image -> remote file path pasted into the session
 ```
 
-This path does not depend on Windows Terminal exposing remote/tmux window
-titles, and it does not require the remote app to call `xclip` or `wl-paste`.
-It is the safer default across Windows Terminal, tmux, SSH clients, and Windows
-10/11 variants.
+`cc-clip ssh` runs `ssh` and passes everything through except `Alt+V`. It reads
+the key from the terminal it runs in, not from a global hotkey, so it also
+works when that terminal is itself remote-controlled. The remote app does not
+need `xclip` or `wl-paste`.
 
 ## Prerequisites
 
@@ -31,7 +29,8 @@ You need all of these on your Windows machine:
 - Windows 10/11
 - PowerShell
 - `ssh` and `scp` in `PATH`
-- a working SSH host alias in `~/.ssh/config`
+- a working SSH host alias in `~/.ssh/config`, with key login (the upload
+  cannot ask for a password)
 
 Example:
 
@@ -50,7 +49,7 @@ exit
 
 ## Step 1: Install `cc-clip.exe`
 
-For the released hotkey/send workflow, install a Windows release binary from
+Install a Windows release binary from
 [GitHub Releases](https://github.com/ShunmeiCho/cc-clip/releases), put
 `cc-clip.exe` in a stable directory such as
 `%USERPROFILE%\.local\bin`, and add that directory to your user `PATH`.
@@ -81,71 +80,30 @@ Verify:
 cc-clip --version
 ```
 
-## Step 2: Start the Hotkey
-
-Run this once:
+## Step 2: Connect
 
 ```powershell
-cc-clip hotkey myserver --enable-autostart
+cc-clip ssh myserver
 ```
 
-Then:
+It takes the same options as `ssh`. Then:
 
 1. Copy or screenshot an image on Windows
-2. Focus the remote Claude Code terminal for `myserver`
-3. Press `Alt+Shift+V`
+2. Press `Alt+V` in the remote Claude Code or Codex session
 
-`cc-clip` uploads the image to `~/.cache/cc-clip/uploads` on `myserver`, puts
-the remote image path on the Windows clipboard, sends `Ctrl+Shift+V`, and then
-restores the original image clipboard.
+`cc-clip` uploads the image to `~/.cache/cc-clip/uploads` on `myserver` and
+pastes its path. Keys typed during the upload arrive after the path. Without an
+image on the clipboard, `Alt+V` goes to the remote app unchanged. If the upload
+fails, the reason is pasted instead, as `[cc-clip: ...]`.
 
-Manual one-shot fallback:
-
-```powershell
-cc-clip send myserver --paste
-```
-
-The hotkey/send path is static: it sends to the configured host. If you use
-several remote hosts at the same time, run an explicit one-shot command with
-the host you want, or use separate hotkey configuration per workflow.
-
-> **Focus guard.** The paste is delivered as a synthesized `Ctrl+Shift+V`, which
-> goes to whichever window is focused when it fires, after the configured
-> `--delay-ms`.
-> `cc-clip` therefore records the focused window before writing the clipboard
-> and re-checks it immediately before the keystroke. If focus moved, the paste
-> is **aborted and nothing is typed**, so the remote path cannot land in a
-> password field, a chat input, or a browser URL bar.
->
-> An aborted paste reports `focus changed during paste` and is logged to
-> `~/.cache/cc-clip/hotkey.log`. Re-focus the target window and press the
-> hotkey again. The guard also aborts when Windows reports no foreground
-> window at all, which happens briefly while a window is losing activation —
-> retrying with the window focused is the fix.
-
-### If nothing is pasted
-
-The keystroke is delivered with `SendInput`, which Electron-based terminals
-(Wave, Hyper, Tabby, VS Code's integrated terminal) accept. If a terminal still
-refuses it, `cc-clip` now reports the refusal instead of claiming success — a
-window running as administrator, for example, rejects input from a
-non-elevated process.
-
-The fallback does not stop the keystroke — it makes the keystroke optional.
-`--no-restore` leaves the remote path on the clipboard afterwards, so if the
-terminal did drop the synthetic `Ctrl+Shift+V`, your own `Ctrl+V` still pastes
-the right thing:
+To upload without a session:
 
 ```powershell
-cc-clip hotkey myserver --no-restore
+cc-clip send myserver
 ```
 
-Without it the image is put back 150 ms after the keystroke, so a manual
-`Ctrl+V` pastes the *image* — which in an Electron terminal becomes a local
-`%TEMP%` path the remote agent cannot read. The setting is stored in
-`hotkey.json` as `"no_restore": true`, so it survives the autostart launcher
-and a reboot. The same flag has always been available on
-`cc-clip send --paste`.
+`cc-clip send myserver --paste` also types the path into the focused window
+with a synthesized `Ctrl+Shift+V`. It types nothing if the focus moves first.
 
 ## Experimental: Direct Remote Clipboard
 
@@ -232,29 +190,17 @@ real-world coverage across:
   clipboard data, and delayed-render clipboard providers
 - remote tools that use different `xclip` / `wl-paste` argument patterns
 
-If the direct path does not trigger, keep using the hotkey/send workflow above.
+If the direct path does not trigger, keep using `cc-clip ssh`.
 
 ## Troubleshooting
 
-If hotkey paste does not work:
+If `Alt+V` does nothing in a `cc-clip ssh` session, check the upload on its own:
 
-1. Confirm the hotkey listener is running:
+```powershell
+cc-clip send myserver
+```
 
-    ```powershell
-    cc-clip hotkey --status
-    ```
-
-2. Try a one-shot paste with an explicit host:
-
-    ```powershell
-    cc-clip send myserver --paste
-    ```
-
-3. Confirm SSH upload works:
-
-    ```powershell
-    ssh myserver "mkdir -p ~/.cache/cc-clip/uploads && echo ok"
-    ```
+It prints the remote path, or the reason it failed.
 
 If experimental direct paste does not work:
 

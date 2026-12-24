@@ -19,7 +19,7 @@ import (
 )
 
 // The pooled-upload path keeps one long-lived `ssh <host> <helper>` process per
-// remote host alive inside this process (the hotkey loop is long-running, so
+// remote host alive inside this process (a cc-clip ssh session is long-running, so
 // the connection amortizes across pastes). Uploads become writes to that
 // process's stdin pipe — no per-paste SSH handshake — which cuts a warm paste
 // from roughly the full handshake cost (~0.6s measured) to the raw transfer.
@@ -60,7 +60,7 @@ var (
 
 	// pooledTiming gates phase-by-phase latency logging (dial vs reuse,
 	// protocol exchanges, payload copy). Off by default; set CC_CLIP_TIMING=1
-	// when diagnosing paste latency in hotkey.log.
+	// when diagnosing upload latency.
 	pooledTiming = os.Getenv("CC_CLIP_TIMING") != ""
 )
 
@@ -78,8 +78,6 @@ func sshUploadAllInOne(host, remoteDir, localPath, filename string) (string, err
 	if err == nil {
 		return remotePath, nil
 	}
-	// This line exists so hotkey.log can answer "why is every paste paying
-	// the handshake" when the pooled path is silently broken somewhere.
 	log.Printf("pooled upload unavailable, using one-shot ssh: %v", err)
 	return sshUploadOneShot(host, remoteDir, localPath, filename)
 }
@@ -144,7 +142,7 @@ func dropPooledSSHConn(host string, c *pooledSSHConn) {
 	c.teardown()
 }
 
-// closePooledSSH tears down every pooled connection. The hotkey loop calls it
+// closePooledSSH tears down every pooled connection. Callers run it
 // on exit so the helper's ssh child does not outlive the process.
 func closePooledSSH() {
 	sshPoolMu.Lock()
@@ -175,16 +173,19 @@ type pooledSSHConn struct {
 }
 
 func pooledSSHArgs(host string) []string {
-	return []string{
+	args := []string{
 		"-o", "ClearAllForwardings=yes",
 		"-o", "LogLevel=ERROR",
+	}
+	// ssh keeps the first value it sees, so these win over the defaults below.
+	args = append(args, sshExtraArgs...)
+	return append(args,
 		// A hidden-window background process can never answer an auth prompt;
 		// fail fast into the one-shot fallback instead of hanging invisibly.
 		"-o", "BatchMode=yes",
 		"-o", "ServerAliveInterval=15",
 		"-o", "ServerAliveCountMax=3",
-		"--", host, shim.WrapRemoteShell(remoteHelperScript()),
-	}
+		"--", host, shim.WrapRemoteShell(remoteHelperScript()))
 }
 
 func dialPooledSSH(host, remoteDir string) (*pooledSSHConn, error) {

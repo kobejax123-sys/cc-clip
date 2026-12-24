@@ -8,7 +8,7 @@ This document fixes translations of core cc-clip terminology so every translated
 | shim | shim / 兼容层 | shim / 互換レイヤー | Prefer the English word on first use, then 兼容层 / 互換レイヤー in follow-ups. |
 | tunnel | 隧道 | トンネル | Refers to the SSH `RemoteForward` tunnel. |
 | daemon | 守护进程 | デーモン | The local `cc-clip serve` process. |
-| hotkey | 热键 | ホットキー | Windows global hotkey for remote paste. |
+| hotkey | 热键 | ホットキー | `Alt+V` in a Windows `cc-clip ssh` session. |
 | RemoteForward | RemoteForward | RemoteForward | Do not translate — SSH config keyword. |
 | x11-bridge | x11-bridge | x11-bridge | Do not translate — project component name. |
 | Xvfb | Xvfb | Xvfb | Do not translate — external tool name. |
